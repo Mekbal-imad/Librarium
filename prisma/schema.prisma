@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client"
   output   = "better-auth/generated/prisma"
@@ -13,16 +7,53 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  user
+  admin
+}
+
+enum ItemStatus {
+  available
+  borrowed
+  reserved
+  lost
+  maintenance
+  damaged
+}
+
+enum TransactionStatus {
+  active
+  returned
+  overdue
+}
+
+enum ReservationStatus {
+  pending
+  fulfilled
+  cancelled
+  expired
+}
+
 model User {
-  id            String    @id
+  id            String   @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean  @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  role     Role    @default(user)
+  status   String  @default("active")
+  memberId String? @unique
+  maxItems Int     @default(5)
+
   sessions      Session[]
   accounts      Account[]
+  transactions  Transaction[]
+  reservations  Reservation[]
+  notifications Notification[]
+  fines         Fine[]
 
   @@unique([email])
   @@map("user")
@@ -74,4 +105,139 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Resource {
+  id              String    @id @default(cuid())
+  title           String
+  isbn            String?
+  description     String?
+  publicationDate DateTime?
+  coverImage      String?
+
+  authors      Author[]
+  subjects     Subject[]
+  genres       Genre[]
+  items        Item[]
+  reservations Reservation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("resource")
+}
+
+model Author {
+  id        String     @id @default(cuid())
+  name      String
+  bio       String?
+  image     String?
+  resources Resource[]
+
+  @@map("author")
+}
+
+model Subject {
+  id        String     @id @default(cuid())
+  name      String
+  resources Resource[]
+
+  @@map("subject")
+}
+
+model Genre {
+  id        String     @id @default(cuid())
+  name      String
+  image     String?
+  resources Resource[]
+
+  @@map("genre")
+}
+
+model Rack {
+  id          String  @id @default(cuid())
+  identifier  String // e.g., "A1-S2"
+  description String?
+  items       Item[]
+
+  @@map("rack")
+}
+
+model Item {
+  id              String     @id @default(cuid())
+  barcode         String     @unique
+  rfid            String?    @unique
+  status          ItemStatus @default(available)
+  acquisitionDate DateTime   @default(now())
+  price           Float? // Replacement cost
+
+  resourceId String
+  resource   Resource @relation(fields: [resourceId], references: [id])
+
+  rackId String?
+  rack   Rack?   @relation(fields: [rackId], references: [id])
+
+  transactions Transaction[]
+
+  @@map("item")
+}
+
+model Transaction {
+  id         String            @id @default(cuid())
+  borrowDate DateTime          @default(now())
+  dueDate    DateTime
+  returnDate DateTime?
+  status     TransactionStatus @default(active)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  itemId String
+  item   Item   @relation(fields: [itemId], references: [id])
+
+  fine Fine?
+
+  @@map("transaction")
+}
+
+model Reservation {
+  id          String            @id @default(cuid())
+  requestDate DateTime          @default(now())
+  expiryDate  DateTime
+  status      ReservationStatus @default(pending)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  resourceId String
+  resource   Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("reservation")
+}
+
+model Fine {
+  id     String  @id @default(cuid())
+  amount Float
+  reason String
+  paid   Boolean @default(false)
+
+  transactionId String      @unique
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("fine")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("notification")
 }

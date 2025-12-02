@@ -8,4 +8,18 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/User'
+export type * from './models/Session'
+export type * from './models/Account'
+export type * from './models/Verification'
+export type * from './models/Resource'
+export type * from './models/Author'
+export type * from './models/Subject'
+export type * from './models/Genre'
+export type * from './models/Rack'
+export type * from './models/Item'
+export type * from './models/Transaction'
+export type * from './models/Reservation'
+export type * from './models/Fine'
+export type * from './models/Notification'
 export type * from './commonInputTypes'
