@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { createResourceSchema } from "@/lib/validations/library";
+import { handleError } from "@/lib/errors";
 
-// GET /api/books - List all books with optional filters
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -52,48 +53,39 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(books);
   } catch (error) {
-    console.error("Error fetching books:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch books" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
 
-// POST /api/books - Create a new book
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const {
-      title,
-      isbn,
-      description,
-      publicationDate,
-      coverImage,
-      authorIds,
-      genreIds,
-      subjectIds,
-    } = body;
-
-    if (!title) {
-      return NextResponse.json({ error: "Title is required" }, { status: 400 });
-    }
+    const validatedData = createResourceSchema.parse(body);
 
     const book = await prisma.resource.create({
       data: {
-        title,
-        isbn,
-        description,
-        publicationDate: publicationDate ? new Date(publicationDate) : null,
-        coverImage,
-        ...(authorIds && {
-          authors: { connect: authorIds.map((id: string) => ({ id })) },
+        title: validatedData.title,
+        isbn: validatedData.isbn,
+        description: validatedData.description,
+        publicationDate: validatedData.publicationDate
+          ? new Date(validatedData.publicationDate)
+          : null,
+        coverImage: validatedData.coverImage,
+        ...(validatedData.authorIds && {
+          authors: {
+            connect: validatedData.authorIds.map((id) => ({ id })),
+          },
         }),
-        ...(genreIds && {
-          genres: { connect: genreIds.map((id: string) => ({ id })) },
+        ...(validatedData.genreIds && {
+          genres: {
+            connect: validatedData.genreIds.map((id) => ({ id })),
+          },
         }),
-        ...(subjectIds && {
-          subjects: { connect: subjectIds.map((id: string) => ({ id })) },
+        ...(validatedData.subjectIds && {
+          subjects: {
+            connect: validatedData.subjectIds.map((id) => ({ id })),
+          },
         }),
       },
       include: {
@@ -105,10 +97,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(book, { status: 201 });
   } catch (error) {
-    console.error("Error creating book:", error);
-    return NextResponse.json(
-      { error: "Failed to create book" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
