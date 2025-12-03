@@ -1,19 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { handleError, ValidationError } from "@/lib/errors";
 
-// GET /api/search - Search across books, authors, and genres
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
-    const type = searchParams.get("type"); // "books" | "authors" | "genres" | "all"
+    const type = searchParams.get("type");
     const limit = parseInt(searchParams.get("limit") || "10");
 
     if (!query) {
-      return NextResponse.json(
-        { error: "Search query is required" },
-        { status: 400 }
-      );
+      throw new ValidationError("Search query is required");
     }
 
     const searchType = type || "all";
@@ -23,7 +20,6 @@ export async function GET(request: NextRequest) {
       genres?: object[];
     } = {};
 
-    // Search books
     if (searchType === "all" || searchType === "books") {
       const books = await prisma.resource.findMany({
         where: {
@@ -62,7 +58,6 @@ export async function GET(request: NextRequest) {
       }));
     }
 
-    // Search authors
     if (searchType === "all" || searchType === "authors") {
       const authors = await prisma.author.findMany({
         where: {
@@ -83,7 +78,6 @@ export async function GET(request: NextRequest) {
       results.authors = authors;
     }
 
-    // Search genres
     if (searchType === "all" || searchType === "genres") {
       const genres = await prisma.genre.findMany({
         where: {
@@ -115,7 +109,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error searching:", error);
-    return NextResponse.json({ error: "Search failed" }, { status: 500 });
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { updateResourceSchema } from "@/lib/validations/library";
+import { ConflictError, handleError, NotFoundError } from "@/lib/errors";
 
-// GET /api/books/[id] - Get a single book by ID
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -35,20 +36,16 @@ export async function GET(
     });
 
     if (!book) {
-      return NextResponse.json({ error: "Book not found" }, { status: 404 });
+      throw new NotFoundError("Book");
     }
 
     return NextResponse.json(book);
   } catch (error) {
-    console.error("Error fetching book:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch book" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
 
-// PATCH /api/books/[id] - Update a book
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -56,44 +53,40 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const {
-      title,
-      isbn,
-      description,
-      publicationDate,
-      coverImage,
-      authorIds,
-      genreIds,
-      subjectIds,
-    } = body;
+    const validatedData = updateResourceSchema.parse(body);
 
-    // Check if book exists
     const existingBook = await prisma.resource.findUnique({
       where: { id },
     });
 
     if (!existingBook) {
-      return NextResponse.json({ error: "Book not found" }, { status: 404 });
+      throw new NotFoundError("Book");
     }
 
     const book = await prisma.resource.update({
       where: { id },
       data: {
-        ...(title !== undefined && { title }),
-        ...(isbn !== undefined && { isbn }),
-        ...(description !== undefined && { description }),
-        ...(publicationDate !== undefined && {
-          publicationDate: publicationDate ? new Date(publicationDate) : null,
+        ...(validatedData.title !== undefined && { title: validatedData.title }),
+        ...(validatedData.isbn !== undefined && { isbn: validatedData.isbn }),
+        ...(validatedData.description !== undefined && {
+          description: validatedData.description,
         }),
-        ...(coverImage !== undefined && { coverImage }),
-        ...(authorIds && {
-          authors: { set: authorIds.map((id: string) => ({ id })) },
+        ...(validatedData.publicationDate !== undefined && {
+          publicationDate: validatedData.publicationDate
+            ? new Date(validatedData.publicationDate)
+            : null,
         }),
-        ...(genreIds && {
-          genres: { set: genreIds.map((id: string) => ({ id })) },
+        ...(validatedData.coverImage !== undefined && {
+          coverImage: validatedData.coverImage,
         }),
-        ...(subjectIds && {
-          subjects: { set: subjectIds.map((id: string) => ({ id })) },
+        ...(validatedData.authorIds && {
+          authors: { set: validatedData.authorIds.map((id) => ({ id })) },
+        }),
+        ...(validatedData.genreIds && {
+          genres: { set: validatedData.genreIds.map((id) => ({ id })) },
+        }),
+        ...(validatedData.subjectIds && {
+          subjects: { set: validatedData.subjectIds.map((id) => ({ id })) },
         }),
       },
       include: {
@@ -105,15 +98,11 @@ export async function PATCH(
 
     return NextResponse.json(book);
   } catch (error) {
-    console.error("Error updating book:", error);
-    return NextResponse.json(
-      { error: "Failed to update book" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
 
-// DELETE /api/books/[id] - Delete a book
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -121,7 +110,6 @@ export async function DELETE(
   try {
     const { id } = await params;
 
-    // Check if book exists
     const existingBook = await prisma.resource.findUnique({
       where: { id },
       include: {
@@ -130,16 +118,12 @@ export async function DELETE(
     });
 
     if (!existingBook) {
-      return NextResponse.json({ error: "Book not found" }, { status: 404 });
+      throw new NotFoundError("Book");
     }
 
-    // Check if book has any items
     if (existingBook.items.length > 0) {
-      return NextResponse.json(
-        {
-          error: "Cannot delete book with existing items. Remove items first.",
-        },
-        { status: 400 }
+      throw new ConflictError(
+        "Cannot delete book with existing items. Remove items first."
       );
     }
 
@@ -149,10 +133,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Book deleted successfully" });
   } catch (error) {
-    console.error("Error deleting book:", error);
-    return NextResponse.json(
-      { error: "Failed to delete book" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }

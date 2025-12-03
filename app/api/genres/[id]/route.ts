@@ -1,51 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { updateGenreSchema } from "@/lib/validations/library";
+import { ConflictError, handleError, NotFoundError } from "@/lib/errors";
 
-// GET /api/genres/[id] - Get a single genre with its books
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const { searchParams } = new URL(request.url);
-    const includeBooks = searchParams.get("includeBooks") === "true";
 
     const genre = await prisma.genre.findUnique({
       where: { id },
       include: {
+        resources: {
+          select: {
+            id: true,
+            title: true,
+            coverImage: true,
+          },
+        },
         _count: {
           select: { resources: true },
         },
-        ...(includeBooks && {
-          resources: {
-            include: {
-              authors: true,
-              items: {
-                select: { status: true },
-              },
-            },
-            orderBy: { title: "asc" },
-          },
-        }),
       },
     });
 
     if (!genre) {
-      return NextResponse.json({ error: "Genre not found" }, { status: 404 });
+      throw new NotFoundError("Genre");
     }
 
     return NextResponse.json(genre);
   } catch (error) {
-    console.error("Error fetching genre:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch genre" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
 
-// PATCH /api/genres/[id] - Update a genre
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -53,22 +44,16 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, image } = body;
+    const validatedData = updateGenreSchema.parse(body);
 
-    const existingGenre = await prisma.genre.findUnique({
-      where: { id },
-    });
-
+    const existingGenre = await prisma.genre.findUnique({ where: { id } });
     if (!existingGenre) {
-      return NextResponse.json({ error: "Genre not found" }, { status: 404 });
+      throw new NotFoundError("Genre");
     }
 
     const genre = await prisma.genre.update({
       where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(image !== undefined && { image }),
-      },
+      data: validatedData,
       include: {
         _count: {
           select: { resources: true },
@@ -78,15 +63,11 @@ export async function PATCH(
 
     return NextResponse.json(genre);
   } catch (error) {
-    console.error("Error updating genre:", error);
-    return NextResponse.json(
-      { error: "Failed to update genre" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
 
-// DELETE /api/genres/[id] - Delete a genre
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -104,29 +85,20 @@ export async function DELETE(
     });
 
     if (!existingGenre) {
-      return NextResponse.json({ error: "Genre not found" }, { status: 404 });
+      throw new NotFoundError("Genre");
     }
 
     if (existingGenre._count.resources > 0) {
-      return NextResponse.json(
-        {
-          error:
-            "Cannot delete genre with associated books. Remove books from this genre first.",
-        },
-        { status: 400 }
+      throw new ConflictError(
+        "Cannot delete genre with associated resources. Remove or reassign resources first."
       );
     }
 
-    await prisma.genre.delete({
-      where: { id },
-    });
+    await prisma.genre.delete({ where: { id } });
 
     return NextResponse.json({ message: "Genre deleted successfully" });
   } catch (error) {
-    console.error("Error deleting genre:", error);
-    return NextResponse.json(
-      { error: "Failed to delete genre" },
-      { status: 500 }
-    );
+    const { error: errorMessage, statusCode } = handleError(error);
+    return NextResponse.json({ error: errorMessage }, { status: statusCode });
   }
 }
