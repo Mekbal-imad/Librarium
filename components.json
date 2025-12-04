@@ -20,6 +20,7 @@
   },
   "registries": {
     "@aliimam": "https://aliimam.in/r/{name}.json",
-    "@tailark": "https://tailark.com/r/{name}.json"
+    "@tailark": "https://tailark.com/r/{name}.json",
+    "@shadcnblocks": "https://shadcnblocks.com/r/{name}.json"
   }
 }
