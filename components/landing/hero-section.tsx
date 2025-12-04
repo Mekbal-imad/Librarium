@@ -1,9 +1,13 @@
-import React from "react";
-import { Search, ArrowRight } from "lucide-react";
+"use client";
+
+import React, { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextEffect } from "@/components/ui/text-effect";
 import { AnimatedGroup } from "@/components/ui/animated-group";
 import { HeroHeader } from "@/components/landing/header";
+import { useRouter } from "next/navigation";
+import { SearchInputWithSuggestions } from "@/components/ui/search-input-with-suggestions";
 
 const transitionVariants = {
   item: {
@@ -26,6 +30,19 @@ const transitionVariants = {
 };
 
 export default function HeroSection() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Navigate to public books page with search query
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) {
+      params.set("search", searchQuery.trim());
+    }
+    router.push(`/books?${params.toString()}`);
+  };
+
   return (
     <>
       <HeroHeader />
@@ -67,21 +84,27 @@ export default function HeroSection() {
                 }}
                 className="mt-12"
               >
-                <form action="" className="mx-auto max-w-lg">
+                <form onSubmit={handleSearch} className="mx-auto max-w-lg">
                   <div className="bg-background has-[input:focus]:ring-muted relative grid grid-cols-[1fr_auto] items-center rounded-[calc(var(--radius)+0.5rem)] border pr-2 shadow shadow-zinc-950/5 has-[input:focus]:ring-2">
-                    <Search className="pointer-events-none absolute inset-y-0 left-4 my-auto size-4" />
-
-                    <input
+                    <SearchInputWithSuggestions
+                      value={searchQuery}
+                      onChange={setSearchQuery}
+                      onSubmit={() =>
+                        handleSearch({
+                          preventDefault: () => {},
+                        } as React.FormEvent)
+                      }
                       placeholder="Search by title, author, or ISBN"
-                      className="h-12 w-full bg-transparent pl-12 focus:outline-none"
-                      type="text"
+                      showIcon={true}
+                      className="pl-12"
                     />
 
                     <div className="md:pr-1.5 lg:pr-0">
                       <Button
                         aria-label="submit"
                         size="sm"
-                        className="rounded-(--radius)"
+                        type="submit"
+                        className="rounded-lg"
                       >
                         <span className="hidden md:block">Search</span>
                         <ArrowRight

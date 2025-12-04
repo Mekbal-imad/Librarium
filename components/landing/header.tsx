@@ -8,10 +8,8 @@ import { cn } from "@/lib/utils";
 import { useScroll } from "motion/react";
 
 const menuItems = [
-  { name: "Browse", href: "/browse" },
-  { name: "Collections", href: "/collections" },
-  { name: "New Arrivals", href: "/new-arrivals" },
-  { name: "About", href: "/about" },
+  { name: "Browse", href: "/books" },
+  { name: "About", href : "/about" },
 ];
 
 export const HeroHeader = () => {
