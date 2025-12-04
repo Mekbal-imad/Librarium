@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createTransactionSchema } from "@/lib/validations/library";
-import { ConflictError, handleError, NotFoundError, ValidationError } from "@/lib/errors";
+import {
+  ConflictError,
+  handleError,
+  NotFoundError,
+  ValidationError,
+} from "@/lib/errors";
+import { TransactionStatus } from "@/prisma/better-auth/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,7 +25,7 @@ export async function GET(request: NextRequest) {
       where: {
         ...(userId && { userId }),
         ...(itemId && { itemId }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as TransactionStatus }),
         ...(overdue === "true" && {
           status: "active",
           dueDate: { lt: now },
@@ -56,7 +62,7 @@ export async function GET(request: NextRequest) {
       where: {
         ...(userId && { userId }),
         ...(itemId && { itemId }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as TransactionStatus }),
         ...(overdue === "true" && {
           status: "active",
           dueDate: { lt: now },
@@ -118,7 +124,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (item.status !== "available") {
-      throw new ConflictError(`Item is not available (current status: ${item.status})`);
+      throw new ConflictError(
+        `Item is not available (current status: ${item.status})`
+      );
     }
 
     const transaction = await prisma.$transaction(async (tx) => {

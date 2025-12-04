@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createReservationSchema } from "@/lib/validations/library";
 import { handleError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ReservationStatus } from "@/prisma/better-auth/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
       where: {
         ...(userId && { userId }),
         ...(resourceId && { resourceId }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as ReservationStatus }),
       },
       include: {
         user: {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
       where: {
         ...(userId && { userId }),
         ...(resourceId && { resourceId }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as ReservationStatus }),
       },
     });
 
@@ -112,7 +113,9 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingReservation) {
-      throw new ValidationError("You already have a pending reservation for this resource");
+      throw new ValidationError(
+        "You already have a pending reservation for this resource"
+      );
     }
 
     const reservation = await prisma.reservation.create({

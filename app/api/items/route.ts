@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createItemSchema } from "@/lib/validations/library";
 import { ConflictError, handleError, NotFoundError } from "@/lib/errors";
+import { ItemStatus } from "@/prisma/better-auth/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
             { rfid: { contains: search, mode: "insensitive" } },
           ],
         }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as ItemStatus }),
         ...(resourceId && { resourceId }),
         ...(rackId && { rackId }),
       },
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
             { rfid: { contains: search, mode: "insensitive" } },
           ],
         }),
-        ...(status && { status: status as any }),
+        ...(status && { status: status as ItemStatus }),
         ...(resourceId && { resourceId }),
         ...(rackId && { rackId }),
       },
