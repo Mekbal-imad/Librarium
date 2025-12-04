@@ -41,10 +41,13 @@ export class ForbiddenError extends AppError {
   }
 }
 
-export function handleError(error: unknown): { error: string; statusCode: number } {
+export function handleError(error: unknown): {
+  error: string;
+  statusCode: number;
+} {
   if (error instanceof ZodError) {
     return {
-      error: error.errors?.[0]?.message ?? "Invalid request payload",
+      error: error.issues?.[0]?.message ?? "Invalid request payload",
       statusCode: 400,
     };
   }

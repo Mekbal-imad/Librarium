@@ -10,5 +10,32 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "user",
+        input: false, // Don't allow users to set role during signup
+      },
+      status: {
+        type: "string",
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
+      memberId: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+      maxItems: {
+        type: "number",
+        required: false,
+        defaultValue: 5,
+        input: false,
+      },
+    },
+  },
   plugins: [nextCookies()],
 });

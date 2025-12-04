@@ -178,13 +178,13 @@ export type RackOrderByWithRelationInput = {
 
 export type RackWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  identifier?: string
   AND?: Prisma.RackWhereInput | Prisma.RackWhereInput[]
   OR?: Prisma.RackWhereInput[]
   NOT?: Prisma.RackWhereInput | Prisma.RackWhereInput[]
-  identifier?: Prisma.StringFilter<"Rack"> | string
   description?: Prisma.StringNullableFilter<"Rack"> | string | null
   items?: Prisma.ItemListRelationFilter
-}, "id">
+}, "id" | "identifier">
 
 export type RackOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
